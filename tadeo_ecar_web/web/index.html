@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Robot 4WS 4WD Control - ROS2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="ros2_bridge.js"></script>
+    <style>
+        /* Estilos personalizados para los sliders */
+        .custom-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 8px;
+            border-radius: 4px;
+            background: linear-gradient(to right, #e5e7eb 0%, #d1d5db 100%);
+            outline: none;
+            transition: all 0.3s ease;
+        }
+        
+        .custom-slider:hover {
+            background: linear-gradient(to right, #d1d5db 0%, #9ca3af 100%);
+        }
+        
+        .custom-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            cursor: pointer;
+            border: 3px solid white;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+            transition: all 0.2s ease;
+        }
+        
+        .custom-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.6);
+        }
+        
+        .custom-slider::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            cursor: pointer;
+            border: 3px solid white;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+            transition: all 0.2s ease;
+        }
+        
+        /* Animaciones personalizadas */
+        @keyframes pulse-red {
+            0%, 100% { 
+                opacity: 1; 
+                transform: scale(1);
+            }
+            50% { 
+                opacity: 0.7; 
+                transform: scale(1.05);
+            }
+        }
+        
+        .animate-pulse-red {
+            animation: pulse-red 1s infinite;
+        }
+        
+        @keyframes glow {
+            0%, 100% {
+                box-shadow: 0 0 5px rgba(59, 130, 246, 0.5);
+            }
+            50% {
+                box-shadow: 0 0 20px rgba(59, 130, 246, 0.8);
+            }
+        }
+        
+        .animate-glow {
+            animation: glow 2s infinite;
+        }
+        
+        /* Estilos para el joystick */
+        .joystick-container {
+            touch-action: none;
+            user-select: none;
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border: 3px solid #cbd5e1;
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.1), 0 4px 16px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .joystick-container:hover {
+            border-color: #3b82f6;
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.1), 0 4px 20px rgba(59, 130, 246, 0.2);
+        }
+        
+        /* Estilos para el volante */
+        .steering-wheel {
+            touch-action: none;
+            user-select: none;
+        }
+        
+        /* Grid pattern para LiDAR */
+        .lidar-grid {
+            background-image: 
+                linear-gradient(rgba(55, 65, 81, 0.3) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(55, 65, 81, 0.3) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        
+        /* Gradiente radial para LiDAR */
+        .lidar-gradient {
+            background: radial-gradient(circle, rgba(34, 197, 94, 0.8) 0%, rgba(34, 197, 94, 0.1) 100%);
+        }
+        
+        /* Indicador de conexión */
+        .connection-indicator {
+            animation: pulse 2s infinite;
+        }
+        
+        .connection-indicator.connected {
+            animation: none;
+        }
+        
+        /* Efectos de cristal */
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+        
+        /* Botones mejorados */
+        .enhanced-button {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .enhanced-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
+        }
+        
+        .enhanced-button:active {
+            transform: translateY(0);
+        }
+        
+        /* Modo activo mejorado */
+        .mode-btn.active {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%) !important;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+            transform: scale(1.05);
+        }
+        
+        /* Responsive improvements */
+        @media (max-width: 768px) {
+            .custom-slider::-webkit-slider-thumb {
+                width: 28px;
+                height: 28px;
+            }
+            
+            .joystick-container {
+                width: 120px !important;
+                height: 120px !important;
+            }
+        }
+        
+        /* Scrollbar personalizado */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            border-radius: 3px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #1d4ed8, #1e40af);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
+    <div id="app" class="max-w-full mx-auto">
+        <!-- Header mejorado -->
+        <div class="sticky top-0 z-10 glass-effect border-b border-white/20 shadow-lg p-3 md:p-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl shadow-lg animate-glow">
+                        <i data-lucide="car" class="w-5 h-5 md:w-6 md:h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-base md:text-xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-blue-800 bg-clip-text text-transparent">
+                            Robot 4WS 4WD - ROS2
+                        </h1>
+                        <div class="flex items-center gap-3 text-xs md:text-sm">
+                            <span id="connection-badge" class="text-xs px-2 py-1 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-full connection-indicator shadow-lg">
+                                OFF
+                            </span>
+                            <div class="flex items-center gap-1 text-gray-700">
+                                <i data-lucide="zap" class="w-3 h-3 md:w-4 md:h-4 text-green-500"></i>
+                                <span id="battery-level" class="font-semibold">85%</span>
+                            </div>
+                            <div class="flex items-center gap-1 text-gray-700">
+                                <i data-lucide="gauge" class="w-3 h-3 md:w-4 md:h-4 text-blue-500"></i>
+                                <span id="speed-display" class="font-semibold">0.0</span>
+                            </div>
+                            <div class="hidden sm:flex items-center gap-1 text-gray-700">
+                                <i data-lucide="wifi" class="w-3 h-3 md:w-4 md:h-4 text-purple-500"></i>
+                                <span id="websocket-status" class="font-medium">Conectando...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-2 md:gap-3">
+                    <!-- Control de velocidad mejorado -->
+                    <div class="flex items-center gap-2 md:gap-3 glass-effect rounded-xl px-3 md:px-4 py-2 md:py-3 shadow-lg">
+                        <i data-lucide="gauge" class="w-4 h-4 md:w-5 md:h-5 text-blue-600"></i>
+                        <span class="text-xs md:text-sm font-semibold text-gray-700 hidden sm:inline">Velocidad:</span>
+                        <div class="w-16 md:w-24 lg:w-32">
+                            <input type="range" id="global-speed" class="custom-slider w-full" min="10" max="100" step="5" value="50">
+                        </div>
+                        <span id="global-speed-display" class="text-xs md:text-sm font-mono font-bold text-blue-600 w-8 md:w-12 text-center">
+                            50%
+                        </span>
+                    </div>
+                    
+                    <!-- Botón de encendido mejorado -->
+                    <button id="power-btn" class="flex items-center gap-1 md:gap-2 px-3 md:px-4 py-2 md:py-3 text-xs md:text-sm bg-gradient-to-r from-gray-300 to-gray-400 text-gray-700 rounded-xl shadow-lg hover:scale-105 transition-all duration-300 font-semibold">
+                        <div id="power-indicator" class="w-2 h-2 md:w-3 md:h-3 bg-red-500 rounded-full shadow-sm"></div>
+                        <i data-lucide="power" class="w-3 h-3 md:w-4 md:h-4"></i>
+                        <span class="hidden sm:inline">ENCENDER</span>
+                    </button>
+                    
+                    <button id="fullscreen-btn" class="h-8 w-8 md:h-10 md:w-10 flex items-center justify-center glass-effect rounded-xl shadow-lg hover:bg-white/30 transition-all duration-300">
+                        <i data-lucide="maximize" class="h-3 w-3 md:h-4 md:w-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botón de emergencia flotante mejorado -->
+        <div class="fixed bottom-4 right-4 z-50">
+            <button id="emergency-btn" class="h-16 w-16 md:h-20 md:w-20 bg-gradient-to-r from-red-500 via-red-600 to-red-700 hover:from-red-600 hover:via-red-700 hover:to-red-800 text-white shadow-2xl border-4 border-yellow-400 transition-all duration-300 rounded-full flex items-center justify-center hover:scale-110 active:scale-95">
+                <i data-lucide="alert-triangle" class="h-8 w-8 md:h-10 md:w-10"></i>
+            </button>
+            <div id="emergency-tooltip" class="absolute -top-10 left-1/2 transform -translate-x-1/2 bg-black/90 text-white text-xs px-3 py-2 rounded-lg whitespace-nowrap shadow-lg">
+                Emergencia
+            </div>
+        </div>
+
+        <!-- Contenido principal optimizado -->
+        <div class="p-3 md:p-6 space-y-4 md:space-y-6">
+            <!-- Panel de estado mejorado -->
+            <div class="glass-effect rounded-2xl shadow-xl p-4 md:p-6 border border-white/20">
+                <div class="flex items-center justify-between text-sm md:text-base">
+                    <div class="flex items-center gap-4 md:gap-8">
+                        <div class="flex items-center gap-2 md:gap-3">
+                            <i data-lucide="zap" class="w-4 h-4 md:w-5 md:h-5 text-green-500"></i>
+                            <span class="font-semibold text-gray-700">Batería:</span>
+                            <span id="battery-percentage" class="font-mono text-green-600 font-bold text-lg">87%</span>
+                        </div>
+                        <div class="flex items-center gap-2 md:gap-3">
+                            <i data-lucide="activity" class="w-4 h-4 md:w-5 md:h-5 text-blue-500"></i>
+                            <span class="font-semibold text-gray-700">Estado:</span>
+                            <span id="robot-status-text" class="font-mono text-green-600 font-bold">CONECTADO</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel de modos de control mejorado -->
+            <div class="glass-effect rounded-2xl shadow-xl p-4 md:p-6 border border-white/20">
+                <div class="flex items-center justify-between mb-4 md:mb-6">
+                    <h3 class="text-base md:text-lg font-bold text-gray-800 flex items-center gap-2 md:gap-3">
+                        <i data-lucide="settings" class="w-5 h-5 md:w-6 md:h-6 text-blue-600"></i>
+                        Modos de Control
+                    </h3>
+                    <div class="flex items-center gap-2 md:gap-3">
+                        <span class="text-xs md:text-sm text-gray-600 font-medium">Modo Actual:</span>
+                        <span id="current-mode-display" class="text-sm md:text-base font-bold text-blue-600 bg-blue-100 px-3 py-1 rounded-full">
+                            Omnidireccional
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Botones de selección de modo mejorados -->
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4 mb-4 md:mb-6">
+                    <button id="mode-omnidirectional" class="mode-btn active enhanced-button text-white p-3 md:p-4 rounded-xl text-xs md:text-sm font-semibold transition-all duration-300 hover:scale-105">
+                        <i data-lucide="move" class="w-4 h-4 md:w-5 md:h-5 mx-auto mb-1 md:mb-2"></i>
+                        <div>Omni</div>
+                    </button>
+                    <button id="mode-ackerman" class="mode-btn bg-gradient-to-br from-gray-200 to-gray-300 text-gray-700 p-3 md:p-4 rounded-xl text-xs md:text-sm font-semibold transition-all duration-300 hover:scale-105 hover:from-gray-300 hover:to-gray-400">
+                        <i data-lucide="car" class="w-4 h-4 md:w-5 md:h-5 mx-auto mb-1 md:mb-2"></i>
+                        <div>Ackerman</div>
+                    </button>
+                    <button id="mode-halo" class="mode-btn bg-gradient-to-br from-gray-200 to-gray-300 text-gray-700 p-3 md:p-4 rounded-xl text-xs md:text-sm font-semibold transition-all duration-300 hover:scale-105 hover:from-gray-300 hover:to-gray-400">
+                        <i data-lucide="rotate-cw" class="w-4 h-4 md:w-5 md:h-5 mx-auto mb-1 md:mb-2"></i>
+                        <div>Halo</div>
+                    </button>
+                    <button id="mode-differential" class="mode-btn bg-gradient-to-br from-gray-200 to-gray-300 text-gray-700 p-3 md:p-4 rounded-xl text-xs md:text-sm font-semibold transition-all duration-300 hover:scale-105 hover:from-gray-300 hover:to-gray-400">
+                        <i data-lucide="box" class="w-4 h-4 md:w-5 md:h-5 mx-auto mb-1 md:mb-2"></i>
+                        <div>Diferencial</div>
+                    </button>
+                    <button id="mode-spin" class="mode-btn bg-gradient-to-br from-gray-200 to-gray-300 text-gray-700 p-3 md:p-4 rounded-xl text-xs md:text-sm font-semibold transition-all duration-300 hover:scale-105 hover:from-gray-300 hover:to-gray-400">
+                        <i data-lucide="rotate-3d" class="w-4 h-4 md:w-5 md:h-5 mx-auto mb-1 md:mb-2"></i>
+                        <div>Giro</div>
+                    </button>
+                    <button id="mode-test" class="mode-btn bg-gradient-to-br from-gray-200 to-gray-300 text-gray-700 p-3 md:p-4 rounded-xl text-xs md:text-sm font-semibold transition-all duration-300 hover:scale-105 hover:from-gray-300 hover:to-gray-400">
+                        <i data-lucide="flask" class="w-4 h-4 md:w-5 md:h-5 mx-auto mb-1 md:mb-2"></i>
+                        <div>Test</div>
+                    </button>
+                </div>
+
+                <!-- Controles específicos por modo mejorados -->
+                <div id="mode-controls" class="border-t border-white/20 pt-4 md:pt-6">
+                    <!-- Modo Omnidireccional -->
+                    <div id="omnidirectional-controls" class="mode-control-panel">
+                        <div class="text-center">
+                            <div id="joystick-container" class="joystick-container relative inline-block w-28 h-28 md:w-32 md:h-32 lg:w-36 lg:h-36 rounded-full cursor-pointer mx-auto">
+                                <div id="joystick-knob" class="absolute w-8 h-8 md:w-10 md:h-10 bg-gradient-to-br from-blue-500 to-blue-700 rounded-full top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 border-3 border-white shadow-xl transition-all duration-200"></div>
+                            </div>
+                            <p class="text-xs md:text-sm text-gray-600 mt-3 md:mt-4 font-medium">Joystick Omnidireccional</p>
+                        </div>
+                    </div>
+
+                    <!-- Modo Ackerman -->
+                    <div id="ackerman-controls" class="mode-control-panel hidden space-y-4 md:space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                            <div class="glass-effect p-4 rounded-xl">
+                                <label class="text-sm md:text-base text-gray-700 font-semibold mb-2 block">Dirección</label>
+                                <input type="range" id="steering-slider" class="custom-slider w-full mb-2" min="-100" max="100" value="0">
+                                <div class="flex justify-between text-xs md:text-sm text-gray-500">
+                                    <span class="font-medium">Izq</span>
+                                    <span id="steering-value" class="font-bold text-blue-600">0</span>
+                                    <span class="font-medium">Der</span>
+                                </div>
+                            </div>
+                            <div class="glass-effect p-4 rounded-xl">
+                                <label class="text-sm md:text-base text-gray-700 font-semibold mb-2 block">Transmisión</label>
+                                <select id="transmission-selector" class="w-full text-sm md:text-base border-2 border-gray-300 rounded-lg p-2 md:p-3 bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-300">
+                                    <option value="P">P - Park</option>
+                                    <option value="R">R - Reversa</option>
+                                    <option value="N">N - Neutro</option>
+                                    <option value="D" selected>D - Drive</option>
+                                    <option value="S">S - Sport</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="glass-effect p-4 rounded-xl">
+                            <label class="text-sm md:text-base text-gray-700 font-semibold mb-2 block">Acelerador</label>
+                            <input type="range" id="throttle-slider" class="custom-slider w-full mb-2" min="0" max="100" value="0">
+                            <div class="flex justify-between text-xs md:text-sm text-gray-500">
+                                <span class="font-medium">0%</span>
+                                <span id="throttle-value" class="font-bold text-blue-600">0%</span>
+                                <span class="font-medium">100%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Modo Halo -->
+                    <div id="halo-controls" class="mode-control-panel hidden space-y-4 md:space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                            <div class="glass-effect p-4 rounded-xl">
+                                <label class="text-sm md:text-base text-gray-700 font-semibold mb-2 block">Ángulo Global</label>
+                                <input type="range" id="halo-angle-slider" class="custom-slider w-full mb-2" min="0" max="360" value="0">
+                                <div class="flex justify-between text-xs md:text-sm text-gray-500">
+                                    <span class="font-medium">0°</span>
+                                    <span id="halo-angle-value" class="font-bold text-blue-600">0°</span>
+                                    <span class="font-medium">360°</span>
+                                </div>
+                            </div>
+                            <div class="glass-effect p-4 rounded-xl">
+                                <label class="text-sm md:text-base text-gray-700 font-semibold mb-2 block">Velocidad</label>
+                                <input type="range" id="halo-speed-slider" class="custom-slider w-full mb-2" min="0" max="100" value="0">
+                                <div class="flex justify-between text-xs md:text-sm text-gray-500">
+                                    <span class="font-medium">0%</span>
+                                    <span id="halo-speed-value" class="font-bold text-blue-600">0%</span>
+                                    <span class="font-medium">100%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Modo Diferencial -->
+                    <div id="differential-controls" class="mode-control-panel hidden space-y-4 md:space-y-6">
+                        <div class="flex justify-center">
+                            <div class="grid grid-cols-3 grid-rows-3 gap-2 w-48 h-48 md:w-56 md:h-56">
+                                <!-- Fila superior -->
+                                <div></div>
+                                <button id="diff-forward" class="enhanced-button bg-gradient-to-br from-green-500 to-green-600 text-white p-3 md:p-4 rounded-xl text-xs md:text-sm font-semibold">
+                                    <i data-lucide="arrow-up" class="w-4 h-4 md:w-5 md:h-5 mx-auto"></i>
+                                </button>
+                                <div></div>
+                                
+                                <!-- Fila media -->
+                                <button id="diff-left" class="enhanced-button bg-gradient-to-br from-blue-500 to-blue-600 text-white p-3 md:p-4 rounded-xl text-xs md:text-sm font-semibold">
+                                    <i data-lucide="arrow-left" class="w-4 h-4 md:w-5 md:h-5 mx-auto"></i>
+                                </button>
+                                <div class="flex items-center justify-center">
+                                    <div class="w-8 h-8 md:w-10 md:h-10 bg-gray-300 rounded-full border-2 border-gray-400"></div>
+                                </div>
+                                <button id="diff-right" class="enhanced-button bg-gradient-to-br from-blue-500 to-blue-600 text-white p-3 md:p-4 rounded-xl text-xs md:text-sm font-semibold">
+                                    <i data-lucide="arrow-right" class="w-4 h-4 md:w-5 md:h-5 mx-auto"></i>
+                                </button>
+                                
+                                <!-- Fila inferior -->
+                                <div></div>
+                                <button id="diff-backward" class="enhanced-button bg-gradient-to-br from-red-500 to-red-600 text-white p-3 md:p-4 rounded-xl text-xs md:text-sm font-semibold">
+                                    <i data-lucide="arrow-down" class="w-4 h-4 md:w-5 md:h-5 mx-auto"></i>
+                                </button>
+                                <div></div>
+                            </div>
+                        </div>
+                        <div class="glass-effect p-4 rounded-xl">
+                            <label class="text-sm md:text-base text-gray-700 font-semibold mb-2 block">Potencia</label>
+                            <input type="range" id="diff-power-slider" class="custom-slider w-full mb-2" min="0" max="100" value="50">
+                            <div class="flex justify-between text-xs md:text-sm text-gray-500">
+                                <span class="font-medium">0%</span>
+                                <span id="diff-power-value" class="font-bold text-blue-600">50%</span>
+                                <span class="font-medium">100%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Modo Giro -->
+                    <div id="spin-controls" class="mode-control-panel hidden">
+                        <div class="text-center glass-effect p-6 rounded-xl">
+                            <label class="text-sm md:text-base text-gray-700 font-semibold mb-4 block">Velocidad de Giro</label>
+                            <div class="relative w-28 h-28 md:w-32 md:h-32 mx-auto mt-4">
+                                <input type="range" id="spin-speed-knob" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" min="-100" max="100" value="0">
+                                <div class="w-full h-full bg-gradient-to-br from-gray-100 to-gray-200 rounded-full border-4 border-gray-300 flex items-center justify-center shadow-lg">
+                                    <div id="spin-indicator" class="w-1 h-12 md:w-2 md:h-16 bg-gradient-to-t from-blue-500 to-blue-700 rounded-full transform origin-bottom transition-transform duration-200 shadow-md"></div>
+                                </div>
+                            </div>
+                            <div class="flex justify-between text-xs md:text-sm text-gray-500 mt-4">
+                                <span class="font-medium">Anti-horario</span>
+                                <span id="spin-speed-value" class="font-bold text-blue-600">0%</span>
+                                <span class="font-medium">Horario</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Modo Test -->
+                    <div id="test-controls" class="mode-control-panel hidden space-y-4 md:space-y-6">
+                        <div class="grid grid-cols-2 gap-3 md:gap-4">
+                            <button id="test-forward" class="enhanced-button bg-gradient-to-br from-green-500 to-green-600 text-white p-3 md:p-4 rounded-xl text-xs md:text-sm font-semibold">
+                                <i data-lucide="play" class="w-3 h-3 md:w-4 md:h-4 inline mr-1 md:mr-2"></i>
+                                Adelante
+                            </button>
+                            <button id="test-backward" class="enhanced-button bg-gradient-to-br from-red-500 to-red-600 text-white p-3 md:p-4 rounded-xl text-xs md:text-sm font-semibold">
+                                <i data-lucide="square" class="w-3 h-3 md:w-4 md:h-4 inline mr-1 md:mr-2"></i>
+                                Atrás
+                            </button>
+                            <button id="test-left" class="enhanced-button bg-gradient-to-br from-blue-500 to-blue-600 text-white p-3 md:p-4 rounded-xl text-xs md:text-sm font-semibold">
+                                <i data-lucide="rotate-ccw" class="w-3 h-3 md:w-4 md:h-4 inline mr-1 md:mr-2"></i>
+                                Izquierda
+                            </button>
+                            <button id="test-right" class="enhanced-button bg-gradient-to-br from-blue-500 to-blue-600 text-white p-3 md:p-4 rounded-xl text-xs md:text-sm font-semibold">
+                                <i data-lucide="rotate-cw" class="w-3 h-3 md:w-4 md:h-4 inline mr-1 md:mr-2"></i>
+                                Derecha
+                            </button>
+                        </div>
+                        <div>
+                            <button id="test-sequence" class="w-full enhanced-button bg-gradient-to-br from-purple-500 to-purple-600 text-white p-3 md:p-4 rounded-xl text-sm md:text-base font-semibold">
+                                <i data-lucide="zap" class="w-4 h-4 md:w-5 md:h-5 inline mr-2"></i>
+                                Secuencia de Prueba
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize the robot control interface
+        let robotBridge;
+        let currentMode = 'omnidirectional';
+        let isEmergencyActive = false;
+        let isPoweredOn = false;
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', async function() {
+            // Initialize Lucide icons
+            lucide.createIcons();
+
+            // Initialize UI components first (work without connection)
+            initializePowerButton();
+            initializeEmergencyButton();
+            initializeModeControls();
+            initializeControlInterfaces();
+
+            // Initialize ROS2 bridge (optional - works without connection)
+            try {
+                robotBridge = new ROS2Bridge();
+                await robotBridge.connect();
+                console.log('Conectado al robot');
+                updateConnectionStatus(true);
+                initializeRealTimeUpdates();
+            } catch (error) {
+                console.log('Robot no conectado, pero interfaz funcional');
+                updateConnectionStatus(false);
+                // Interface still works for testing
+            }
+        });
+
+        // Power Button Control
+        function initializePowerButton() {
+            const powerBtn = document.getElementById('power-btn');
+            const powerIndicator = document.getElementById('power-indicator');
+
+            powerBtn.addEventListener('click', function() {
+                isPoweredOn = !isPoweredOn;
+
+                if (isPoweredOn) {
+                    // Visual feedback - turn button green
+                    powerBtn.classList.remove('bg-gradient-to-r', 'from-gray-300', 'to-gray-400', 'text-gray-700');
+                    powerBtn.classList.add('bg-gradient-to-r', 'from-green-500', 'to-green-600', 'text-white');
+                    powerBtn.innerHTML = '<div id="power-indicator" class="w-2 h-2 md:w-3 md:h-3 bg-green-400 rounded-full shadow-sm"></div><i data-lucide="power" class="w-3 h-3 md:w-4 md:h-4"></i><span class="hidden sm:inline">ENCENDIDO</span>';
+
+                    // Enable all controls
+                    enableAllControls();
+
+                    // Update status text to CONECTADO when powered on
+                    const statusText = document.getElementById('robot-status-text');
+                    if (statusText) {
+                        statusText.textContent = 'CONECTADO';
+                        statusText.classList.remove('text-red-600');
+                        statusText.classList.add('text-green-600');
+                    }
+
+                    // Send power on command
+                    if (robotBridge && robotBridge.sendCommand) {
+                        robotBridge.sendCommand({
+                            type: 'power_on',
+                            data: { state: true }
+                        }).catch(error => {
+                            console.log('Power command sent (robot may not be connected)');
+                        });
+                    }
+                    console.log('Robot powered ON');
+                } else {
+                    // Visual feedback - turn button gray
+                    powerBtn.classList.remove('bg-gradient-to-r', 'from-green-500', 'to-green-600', 'text-white');
+                    powerBtn.classList.add('bg-gradient-to-r', 'from-gray-300', 'to-gray-400', 'text-gray-700');
+                    powerBtn.innerHTML = '<div id="power-indicator" class="w-2 h-2 md:w-3 md:h-3 bg-red-500 rounded-full shadow-sm"></div><i data-lucide="power" class="w-3 h-3 md:w-4 md:h-4"></i><span class="hidden sm:inline">APAGADO</span>';
+
+                    // Disable all controls and stop robot
+                    disableAllControls();
+                    stopRobot();
+
+                    // Update status text to DESCONECTADO when powered off
+                    const statusText = document.getElementById('robot-status-text');
+                    if (statusText) {
+                        statusText.textContent = 'DESCONECTADO';
+                        statusText.classList.remove('text-green-600');
+                        statusText.classList.add('text-red-600');
+                    }
+
+                    // Send power off command
+                    if (robotBridge && robotBridge.sendCommand) {
+                        robotBridge.sendCommand({
+                            type: 'power_off',
+                            data: { state: false }
+                        }).catch(error => {
+                            console.log('Power command sent (robot may not be connected)');
+                        });
+                    }
+                    console.log('Robot powered OFF');
+                }
+
+                // Recreate icons after innerHTML change
+                if (typeof lucide !== 'undefined') {
+                    lucide.createIcons();
+                }
+            });
+        }
+
+        // Emergency Stop Control
+        function initializeEmergencyButton() {
+            const emergencyBtn = document.getElementById('emergency-btn');
+
+            emergencyBtn.addEventListener('click', function() {
+                isEmergencyActive = !isEmergencyActive;
+
+                if (isEmergencyActive) {
+                    emergencyBtn.classList.add('animate-pulse-red');
+                    emergencyBtn.innerHTML = '<i data-lucide="alert-triangle" class="w-4 h-4 mr-2"></i>EMERGENCIA ACTIVA';
+
+                    // Stop robot immediately
+                    stopRobot();
+                    disableAllControls();
+
+                    if (robotBridge && robotBridge.sendCommand) {
+                        robotBridge.sendCommand({
+                            type: 'emergency_stop',
+                            data: { active: true }
+                        });
+                    }
+                } else {
+                    emergencyBtn.classList.remove('animate-pulse-red');
+                    emergencyBtn.innerHTML = '<i data-lucide="shield-alert" class="w-4 h-4 mr-2"></i>PARADA EMERGENCIA';
+
+                    if (isPoweredOn) {
+                        enableAllControls();
+                    }
+
+                    if (robotBridge && robotBridge.sendCommand) {
+                        robotBridge.sendCommand({
+                            type: 'emergency_stop',
+                            data: { active: false }
+                        });
+                    }
+                }
+
+                // Recreate icons after innerHTML change
+                lucide.createIcons();
+            });
+        }
+
+        // Mode Control System
+        function initializeModeControls() {
+            const modeButtons = document.querySelectorAll('.mode-btn');
+
+            modeButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const newMode = this.id.replace('mode-', '');
+                    switchMode(newMode);
+                });
+            });
+        }
+
+        function switchMode(mode) {
+            if (!isPoweredOn || isEmergencyActive) return;
+
+            currentMode = mode;
+
+            // Update mode buttons
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.remove('active', 'enhanced-button');
+                btn.classList.add('bg-gradient-to-br', 'from-gray-200', 'to-gray-300', 'text-gray-700');
+            });
+
+            const activeBtn = document.getElementById(`mode-${mode}`);
+            activeBtn.classList.remove('bg-gradient-to-br', 'from-gray-200', 'to-gray-300', 'text-gray-700');
+            activeBtn.classList.add('active', 'enhanced-button');
+
+            // Update mode display
+            const modeNames = {
+                'omnidirectional': 'Omnidireccional',
+                'ackerman': 'Ackerman',
+                'halo': 'Halo',
+                'differential': 'Diferencial',
+                'spin': 'Giro',
+                'test': 'Test'
+            };
+            document.getElementById('current-mode-display').textContent = modeNames[mode];
+
+            // Show/hide control panels
+            document.querySelectorAll('.mode-control-panel').forEach(panel => {
+                panel.classList.add('hidden');
+            });
+            document.getElementById(`${mode}-controls`).classList.remove('hidden');
+
+            // Stop current movement when switching modes
+            stopRobot();
+
+            // Send mode change to robot
+            if (robotBridge && robotBridge.sendCommand) {
+                robotBridge.sendCommand({
+                    type: 'set_mode',
+                    data: { mode: mode }
+                });
+            }
+        }
+
+        // Control Interface Initialization
+        function initializeControlInterfaces() {
+            initializeOmnidirectionalControls();
+            initializeAckermanControls();
+            initializeHaloControls();
+            initializeDifferentialControls();
+            initializeSpinControls();
+            initializeTestControls();
+        }
+
+        // Omnidirectional Joystick
+        function initializeOmnidirectionalControls() {
+            const container = document.getElementById('joystick-container');
+            const knob = document.getElementById('joystick-knob');
+            let isDragging = false;
+            let centerX, centerY, maxRadius;
+
+            function updateJoystickGeometry() {
+                const rect = container.getBoundingClientRect();
+                centerX = rect.width / 2;
+                centerY = rect.height / 2;
+                maxRadius = Math.min(centerX, centerY) - 16; // 16px for knob radius
+            }
+
+            container.addEventListener('mousedown', startDrag);
+            container.addEventListener('touchstart', startDrag);
+
+            function startDrag(e) {
+                if (!isPoweredOn || isEmergencyActive) return;
+                e.preventDefault();
+                isDragging = true;
+                updateJoystickGeometry();
+
+                document.addEventListener('mousemove', drag);
+                document.addEventListener('mouseup', stopDrag);
+                document.addEventListener('touchmove', drag);
+                document.addEventListener('touchend', stopDrag);
+            }
+
+            function drag(e) {
+                if (!isDragging) return;
+                e.preventDefault();
+
+                const rect = container.getBoundingClientRect();
+                const clientX = e.clientX || e.touches[0].clientX;
+                const clientY = e.clientY || e.touches[0].clientY;
+
+                let x = clientX - rect.left - centerX;
+                let y = clientY - rect.top - centerY;
+
+                const distance = Math.sqrt(x * x + y * y);
+                if (distance > maxRadius) {
+                    x = (x / distance) * maxRadius;
+                    y = (y / distance) * maxRadius;
+                }
+
+                knob.style.transform = `translate(${x}px, ${y}px)`;
+
+                // Convert to robot commands
+                const normalizedX = x / maxRadius;
+                const normalizedY = -y / maxRadius; // Invert Y for robot coordinate system
+
+                sendOmnidirectionalCommand(normalizedX, normalizedY);
+            }
+
+            function stopDrag() {
+                isDragging = false;
+                knob.style.transform = 'translate(0px, 0px)';
+                stopRobot();
+
+                document.removeEventListener('mousemove', drag);
+                document.removeEventListener('mouseup', stopDrag);
+                document.removeEventListener('touchmove', drag);
+                document.removeEventListener('touchend', stopDrag);
+            }
+        }
+
+        function sendOmnidirectionalCommand(x, y) {
+            if (!isPoweredOn) return;
+
+            const power = Math.sqrt(x * x + y * y) * 100;
+            const angle = Math.atan2(y, x) * 180 / Math.PI;
+
+            // Aplicar slider de velocidad global
+            const globalSpeed = parseInt(document.getElementById('global-speed').value) || 50;
+            const speedFactor = globalSpeed / 100.0;
+            
+            const wheelCommands = {
+                fl: { angle: 0, power: (y + x) * 100 * speedFactor },
+                fr: { angle: 0, power: (y - x) * 100 * speedFactor },
+                bl: { angle: 0, power: (y + x) * 100 * speedFactor },
+                br: { angle: 0, power: (y - x) * 100 * speedFactor }
+            };
+
+            if (robotBridge && robotBridge.sendWheelCommands) {
+                robotBridge.sendWheelCommands(wheelCommands).catch(error => {
+                    console.log('Wheel command sent (robot may not be connected)');
+                });
+            }
+
+            console.log('Omnidirectional command:', wheelCommands);
+        }
+
+        // Ackerman Controls
+        function initializeAckermanControls() {
+            const steeringSlider = document.getElementById('steering-slider');
+            const throttleSlider = document.getElementById('throttle-slider');
+            const transmissionSelector = document.getElementById('transmission-selector');
+
+            steeringSlider.addEventListener('input', function() {
+                document.getElementById('steering-value').textContent = this.value;
+                if (currentMode === 'ackerman') {
+                    sendAckermanCommand();
+                }
+            });
+
+            throttleSlider.addEventListener('input', function() {
+                document.getElementById('throttle-value').textContent = this.value + '%';
+                if (currentMode === 'ackerman') {
+                    sendAckermanCommand();
+                }
+            });
+
+            transmissionSelector.addEventListener('change', function() {
+                if (currentMode === 'ackerman') {
+                    sendAckermanCommand();
+                }
+            });
+        }
+
+        function sendAckermanCommand() {
+            if (!isPoweredOn || isEmergencyActive) return;
+
+            const steering = parseInt(document.getElementById('steering-slider').value);
+            const throttle = parseInt(document.getElementById('throttle-slider').value);
+            const transmission = document.getElementById('transmission-selector').value;
+
+            let power = throttle;
+            if (transmission === 'R') power = -power;
+            else if (transmission === 'P' || transmission === 'N') power = 0;
+
+            // Aplicar slider de velocidad global
+            const globalSpeed = parseInt(document.getElementById('global-speed').value) || 50;
+            const speedFactor = globalSpeed / 100.0;
+            power = power * speedFactor;
+
+            const steerAngle = -steering * 0.5; // Invertir la dirección
+
+            const wheelCommands = {
+                fl: { angle: steerAngle, power: power },
+                fr: { angle: steerAngle, power: power },
+                bl: { angle: 0, power: power },
+                br: { angle: 0, power: power }
+            };
+
+            if (robotBridge && robotBridge.sendWheelCommands) {
+                robotBridge.sendWheelCommands(wheelCommands).catch(error => {
+                    console.log('Ackerman command sent (robot may not be connected)');
+                });
+            }
+
+            console.log('Ackerman command:', wheelCommands);
+        }
+
+        // Halo Controls
+        function initializeHaloControls() {
+            const angleSlider = document.getElementById('halo-angle-slider');
+            const speedSlider = document.getElementById('halo-speed-slider');
+
+            angleSlider.addEventListener('input', function() {
+                document.getElementById('halo-angle-value').textContent = this.value + '°';
+                if (currentMode === 'halo') {
+                    sendHaloCommand();
+                }
+            });
+
+            speedSlider.addEventListener('input', function() {
+                document.getElementById('halo-speed-value').textContent = this.value + '%';
+                if (currentMode === 'halo') {
+                    sendHaloCommand();
+                }
+            });
+        }
+
+        function sendHaloCommand() {
+            if (!isPoweredOn || isEmergencyActive) return;
+
+            const angle = parseInt(document.getElementById('halo-angle-slider').value);
+            const speed = parseInt(document.getElementById('halo-speed-slider').value);
+            const angleRad = angle * Math.PI / 180;
+
+            if (robotBridge && robotBridge.sendWheelCommands) {
+                robotBridge.sendWheelCommands({
+                    fl: { angle: angleRad, power: speed },
+                    fr: { angle: angleRad, power: speed },
+                    bl: { angle: angleRad, power: speed },
+                    br: { angle: angleRad, power: speed }
+                });
+            }
+        }
+
+        // Differential Controls
+        function initializeDifferentialControls() {
+            const powerSlider = document.getElementById('diff-power-slider');
+            const buttons = ['diff-forward', 'diff-backward', 'diff-left', 'diff-right'];
+
+            powerSlider.addEventListener('input', function() {
+                document.getElementById('diff-power-value').textContent = this.value + '%';
+            });
+
+            buttons.forEach(buttonId => {
+                const button = document.getElementById(buttonId);
+                button.addEventListener('mousedown', () => startDifferentialCommand(buttonId));
+                button.addEventListener('mouseup', stopRobot);
+                button.addEventListener('touchstart', () => startDifferentialCommand(buttonId));
+                button.addEventListener('touchend', stopRobot);
+            });
+        }
+
+        function startDifferentialCommand(command) {
+            if (!isPoweredOn || isEmergencyActive) return;
+
+            const power = parseInt(document.getElementById('diff-power-slider').value);
+            let leftPower = 0, rightPower = 0;
+
+            switch (command) {
+                case 'diff-forward':
+                    leftPower = rightPower = power;
+                    break;
+                case 'diff-backward':
+                    leftPower = rightPower = -power;
+                    break;
+                case 'diff-left':
+                    leftPower = -power;
+                    rightPower = power;
+                    break;
+                case 'diff-right':
+                    leftPower = power;
+                    rightPower = -power;
+                    break;
+            }
+
+            if (robotBridge && robotBridge.sendWheelCommands) {
+                robotBridge.sendWheelCommands({
+                    fl: { angle: 0, power: leftPower },
+                    fr: { angle: 0, power: rightPower },
+                    bl: { angle: 0, power: leftPower },
+                    br: { angle: 0, power: rightPower }
+                });
+            }
+        }
+
+        // Spin Controls
+        function initializeSpinControls() {
+            const speedKnob = document.getElementById('spin-speed-knob');
+            const indicator = document.getElementById('spin-indicator');
+
+            speedKnob.addEventListener('input', function() {
+                const value = parseInt(this.value);
+                document.getElementById('spin-speed-value').textContent = Math.abs(value) + '%';
+
+                const rotation = value * 1.8; // Convert to degrees
+                indicator.style.transform = `rotate(${rotation}deg)`;
+
+                if (currentMode === 'spin') {
+                    sendSpinCommand(value);
+                }
+            });
+        }
+
+        function sendSpinCommand(speed) {
+            if (!isPoweredOn || isEmergencyActive) return;
+
+            if (robotBridge && robotBridge.sendWheelCommands) {
+                robotBridge.sendWheelCommands({
+                    fl: { angle: 0, power: -speed },
+                    fr: { angle: 0, power: speed },
+                    bl: { angle: 0, power: -speed },
+                    br: { angle: 0, power: speed }
+                });
+            }
+        }
+
+        // Test Controls
+        function initializeTestControls() {
+            const testButtons = ['test-forward', 'test-backward', 'test-left', 'test-right'];
+
+            testButtons.forEach(buttonId => {
+                const button = document.getElementById(buttonId);
+                button.addEventListener('click', () => {
+                    if (!isPoweredOn || isEmergencyActive) return;
+                    executeTestCommand(buttonId);
+                });
+            });
+
+            document.getElementById('test-sequence').addEventListener('click', () => {
+                if (!isPoweredOn || isEmergencyActive) return;
+                executeTestSequence();
+            });
+        }
+
+        function executeTestCommand(command) {
+            const testPower = 30; // Fixed test power
+
+            switch (command) {
+                case 'test-forward':
+                    if (robotBridge && robotBridge.sendWheelCommands) {
+                        robotBridge.sendWheelCommands({
+                            fl: { angle: 0, power: testPower },
+                            fr: { angle: 0, power: testPower },
+                            bl: { angle: 0, power: testPower },
+                            br: { angle: 0, power: testPower }
+                        });
+                    }
+                    break;
+                case 'test-backward':
+                    if (robotBridge && robotBridge.sendWheelCommands) {
+                        robotBridge.sendWheelCommands({
+                            fl: { angle: 0, power: -testPower },
+                            fr: { angle: 0, power: -testPower },
+                            bl: { angle: 0, power: -testPower },
+                            br: { angle: 0, power: -testPower }
+                        });
+                    }
+                    break;
+                case 'test-left':
+                    if (robotBridge && robotBridge.sendWheelCommands) {
+                        robotBridge.sendWheelCommands({
+                            fl: { angle: 0, power: -testPower },
+                            fr: { angle: 0, power: testPower },
+                            bl: { angle: 0, power: -testPower },
+                            br: { angle: 0, power: testPower }
+                        });
+                    }
+                    break;
+                case 'test-right':
+                    if (robotBridge && robotBridge.sendWheelCommands) {
+                        robotBridge.sendWheelCommands({
+                            fl: { angle: 0, power: testPower },
+                            fr: { angle: 0, power: -testPower },
+                            bl: { angle: 0, power: testPower },
+                            br: { angle: 0, power: -testPower }
+                        });
+                    }
+                    break;
+            }
+
+            // Stop after 1 second
+            setTimeout(stopRobot, 1000);
+        }
+
+        async function executeTestSequence() {
+            const commands = ['test-forward', 'test-backward', 'test-left', 'test-right'];
+
+            for (const command of commands) {
+                executeTestCommand(command);
+                await new Promise(resolve => setTimeout(resolve, 1500));
+            }
+        }
+
+        // Utility Functions
+        function stopRobot() {
+            // Send stop command if robot is connected
+            if (robotBridge && robotBridge.sendWheelCommands) {
+                robotBridge.sendWheelCommands({
+                    fl: { angle: 0, power: 0 },
+                    fr: { angle: 0, power: 0 },
+                    bl: { angle: 0, power: 0 },
+                    br: { angle: 0, power: 0 }
+                }).catch(error => {
+                    console.log('Stop command sent (robot may not be connected)');
+                });
+            }
+
+            console.log('Robot stopped');
+        }
+
+        function enableAllControls() {
+            document.querySelectorAll('button, input, select').forEach(element => {
+                if (!element.id.includes('emergency') && !element.id.includes('power')) {
+                    element.disabled = false;
+                    element.classList.remove('opacity-50', 'cursor-not-allowed');
+                }
+            });
+        }
+
+        function disableAllControls() {
+            document.querySelectorAll('button, input, select').forEach(element => {
+                if (!element.id.includes('emergency') && !element.id.includes('power')) {
+                    element.disabled = true;
+                    element.classList.add('opacity-50', 'cursor-not-allowed');
+                }
+            });
+        }
+
+        function updateConnectionStatus(connected) {
+            const statusIndicator = document.getElementById('robot-status-indicator');
+            const statusText = document.getElementById('robot-status-text');
+
+            if (connected) {
+                if (statusIndicator) {
+                    statusIndicator.classList.remove('bg-red-500');
+                    statusIndicator.classList.add('bg-green-400', 'animate-pulse');
+                }
+                if (statusText) {
+                    statusText.textContent = 'CONECTADO';
+                }
+            } else {
+                if (statusIndicator) {
+                    statusIndicator.classList.remove('bg-green-400', 'animate-pulse');
+                    statusIndicator.classList.add('bg-red-500');
+                }
+                if (statusText) {
+                    statusText.textContent = 'DESCONECTADO';
+                }
+            }
+        }
+
+        // Real-time Data Updates
+        function initializeRealTimeUpdates() {
+            // Listen for robot state updates from WebSocket
+            if (robotBridge.ws) {
+                robotBridge.ws.onmessage = function(event) {
+                    const data = JSON.parse(event.data);
+                    if (data.type === 'robot_state') {
+                        updateRobotVisualization(data.data);
+                    }
+                };
+            }
+
+            // Reduced simulation frequency for optimization
+            setInterval(updateSimulatedData, 1000);
+        }
+
+        function updateRobotVisualization(robotState) {
+            // Update basic robot state only
+            if (robotState.battery_level !== undefined) {
+                const batteryElement = document.getElementById('battery-percentage');
+                if (batteryElement) {
+                    batteryElement.textContent = robotState.battery_level.toFixed(0) + '%';
+                }
+            }
+
+            if (robotState.status !== undefined) {
+                const statusElement = document.getElementById('robot-status-text');
+                if (statusElement) {
+                    statusElement.textContent = robotState.status;
+                }
+            }
+        }
+
+        function updateSimulatedData() {
+            // Simplified battery simulation for optimization
+            const batteryElement = document.getElementById('battery-percentage');
+            if (batteryElement) {
+                const currentBattery = parseFloat(batteryElement.textContent);
+                if (currentBattery > 10) {
+                    const newBattery = Math.max(10, currentBattery - 0.005); // Slower drain for better performance
+                    batteryElement.textContent = newBattery.toFixed(1) + '%';
+                }
+            }
+        }
+    </script>
+</body>
+</html>

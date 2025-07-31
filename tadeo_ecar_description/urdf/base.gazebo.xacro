@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <xacro:macro name="base_gazebo_v0">
+    <gazebo reference="base_link">
+      <material>
+        <ambient>0.0 0.0 1.0 1</ambient>
+        <diffuse>0.0 0.0 1.0 1</diffuse>
+        <specular>0.0 0.0 1.0 1</specular>
+      </material>
+      <mu1>0.2</mu1>
+      <mu2>0.2</mu2>
+      <self_collide>0</self_collide>
+    </gazebo>
+
+    <gazebo reference="chasis_link">
+      <material>
+        <ambient>1.0 0.0 0.0 1</ambient>
+        <diffuse>1.0 0.0 0.0 1</diffuse>
+        <specular>1.0 0.0 0.0 1</specular>
+      </material>
+      <mu1>0.2</mu1>
+      <mu2>0.2</mu2>
+      <self_collide>0</self_collide>
+    </gazebo>
+
+    <!-- Sensor Gazebo configs temporarily removed -->
+  </xacro:macro>
+  
+</robot>

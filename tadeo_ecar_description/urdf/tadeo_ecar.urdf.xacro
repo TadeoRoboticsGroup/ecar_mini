@@ -1,0 +1,124 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="tadeo_ecar">
+  
+  <xacro:include filename="$(find tadeo_ecar_description)/urdf/tadeo_ecar_gazebo.xacro" />
+  <xacro:include filename="$(find tadeo_ecar_description)/ros2_control/tadeo_ecar.ros2_control.xacro" />
+  <xacro:include filename="$(find tadeo_ecar_description)/urdf/materials.xacro"/>
+  <xacro:include filename="$(find tadeo_ecar_description)/urdf/base.urdf.xacro"/>
+  <xacro:include filename="$(find tadeo_ecar_description)/urdf/suspension.urdf.xacro"/>
+  <xacro:include filename="$(find tadeo_ecar_description)/urdf/wheel.urdf.xacro"/>
+
+  <!-- Propiedades matemáticas -->
+  <xacro:property name="M_PI" value="3.14159265359"/>
+
+  <!-- Parámetros principales del vehículo -->
+  <xacro:property name="chassis_length" value="1.2"/>
+  <xacro:property name="chassis_width" value="0.8"/>
+  <xacro:property name="chassis_height" value="0.4"/>
+  <xacro:property name="chassis_z_offset" value="0.155"/>
+
+  <!-- Parámetros de ruedas -->
+  <xacro:property name="wheel_radius" value="0.1"/>
+  <xacro:property name="wheel_width" value="0.05"/>
+
+  <!-- Parámetros de suspensión -->
+  <xacro:property name="suspension_z_offset" value="0.227"/>
+  <xacro:property name="wheel_x_offset_front" value="0.05"/>
+  <xacro:property name="wheel_x_offset_rear" value="-0.05"/>
+
+  <!-- Dimensiones del vehículo -->
+  <xacro:property name="wheelbase" value="1.058"/>
+  <xacro:property name="track_width" value="0.55"/>
+
+  <!-- Posiciones calculadas de las ruedas -->
+  <xacro:property name="front_wheel_x" value="0.478"/>
+  <xacro:property name="rear_wheel_x" value="-0.58"/>
+  <xacro:property name="left_wheel_y" value="0.275"/>
+  <xacro:property name="right_wheel_y" value="-0.275"/>
+
+  <!-- Parámetros de sensores -->
+  <xacro:property name="camera_length" value="0.05"/>
+  <xacro:property name="camera_width" value="0.08"/>
+  <xacro:property name="camera_height" value="0.03"/>
+  <xacro:property name="camera_z_offset" value="0.08"/>
+
+  <xacro:property name="lidar_radius" value="0.04"/>
+  <xacro:property name="lidar_height" value="0.06"/>
+
+  <!-- Propiedades para rotación de suspensión -->
+  <xacro:property name="suspension_rotation" value="0"/>
+
+  <!-- Link base (referencia del suelo) -->
+  <link name="base_footprint"/>
+  
+  <!-- Base link -->
+  <xacro:base_v0 parent="base_footprint">
+    <origin xyz="0 0 ${wheel_radius}"/>
+  </xacro:base_v0>
+
+  <!-- Suspensión delantera izquierda -->
+  <xacro:steering_v0 prefix="front_left" parent="base_link" suspension_rotation="${M_PI}">
+    <origin xyz="${front_wheel_x} ${left_wheel_y} 0"/>
+    <axis xyz="0 0 1"/>
+  </xacro:steering_v0>
+  
+  <!-- Suspensión delantera derecha -->
+  <xacro:steering_v0 prefix="front_right" parent="base_link" suspension_rotation="${-M_PI}">
+    <origin xyz="${front_wheel_x} ${right_wheel_y} 0"/>
+    <axis xyz="0 0 1"/>
+  </xacro:steering_v0>
+  
+  <!-- Suspensión trasera izquierda -->
+  <xacro:steering_v0 prefix="rear_left" parent="base_link" suspension_rotation="0.0">
+    <origin xyz="${rear_wheel_x} ${left_wheel_y} 0"/>
+    <axis xyz="0 0 1"/>
+  </xacro:steering_v0>
+  
+  <!-- Suspensión trasera derecha -->
+  <xacro:steering_v0 prefix="rear_right" parent="base_link" suspension_rotation="0.0">
+    <origin xyz="${rear_wheel_x} ${right_wheel_y} 0"/>
+    <axis xyz="0 0 1"/>
+  </xacro:steering_v0>
+
+  <!-- Rueda delantera izquierda -->
+  <xacro:wheel_v0 prefix="front_left" parent="front_left_steering_link">
+    <origin xyz="${wheel_x_offset_front} 0 0"/>
+    <axis xyz="0 1 0"/>
+  </xacro:wheel_v0>
+  
+  <!-- Rueda delantera derecha -->
+  <xacro:wheel_v0 prefix="front_right" parent="front_right_steering_link">
+    <origin xyz="${wheel_x_offset_front} 0 0"/>
+    <axis xyz="0 1 0"/>
+  </xacro:wheel_v0>
+  
+  <!-- Rueda trasera izquierda -->
+  <xacro:wheel_v0 prefix="rear_left" parent="rear_left_steering_link">
+    <origin xyz="${wheel_x_offset_rear} 0 0"/>
+    <axis xyz="0 1 0"/>
+  </xacro:wheel_v0>
+  
+  <!-- Rueda trasera derecha -->
+  <xacro:wheel_v0 prefix="rear_right" parent="rear_right_steering_link">
+    <origin xyz="${wheel_x_offset_rear} 0 0"/>
+    <axis xyz="0 1 0"/>
+  </xacro:wheel_v0>
+
+  <!-- Elementos de Gazebo -->
+  <xacro:base_gazebo_v0/>
+  
+  <xacro:wheel_gazebo_v0 prefix="front_left"/>
+  <xacro:wheel_gazebo_v0 prefix="front_right"/>
+  <xacro:wheel_gazebo_v0 prefix="rear_left"/>
+  <xacro:wheel_gazebo_v0 prefix="rear_right"/>
+
+  <xacro:steering_gazebo_v0 prefix="front_left"/>
+  <xacro:steering_gazebo_v0 prefix="front_right"/>
+  <xacro:steering_gazebo_v0 prefix="rear_left"/>
+  <xacro:steering_gazebo_v0 prefix="rear_right"/>
+
+  <!-- Gazebo principal y ros2_control -->
+  <xacro:tadeo_ecar_gazebo/>
+  <xacro:tadeo_ecar_ros2_control/>
+    
+</robot>

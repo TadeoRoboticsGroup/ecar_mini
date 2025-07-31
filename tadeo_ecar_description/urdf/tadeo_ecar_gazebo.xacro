@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <xacro:macro name="tadeo_ecar_gazebo">
+
+    <!-- =============== Main Gazebo Plugin =============== -->
+    <gazebo>
+      <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+        <parameters>$(find tadeo_ecar_bringup)/config/tadeo_ecar_controllers.yaml</parameters>
+      </plugin>
+      <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+        <render_engine>ogre2</render_engine>
+      </plugin>
+    </gazebo>
+
+    <!-- =============== LiDAR Sensor TEMPORARILY REMOVED =============== -->
+
+  </xacro:macro>
+    
+</robot>
