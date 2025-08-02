@@ -1,0 +1,122 @@
+version: '3.8'
+
+services:
+  tadeo_ecar:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${IMAGE_NAME:-tadeo_ecar_optimized}
+    container_name: ${CONTAINER_NAME:-tadeo_ecar}
+    privileged: true
+
+    ports:
+      - "${ROS2_DDS_PORTS:-7400-7500}:7400-7500/udp"
+      - "${GAZEBO_MASTER_PORT:-11345}:11345/tcp"
+      - "${GAZEBO_TRANSPORT_PORT:-11346}:11346/tcp"
+      - "${WEB_SERVER_PORT:-8080}:8080/tcp"
+      - "${WEBSOCKET_PORT:-8765}:8765/tcp"
+
+    environment:
+      # Display and X11
+      - DISPLAY=:0
+      - QT_X11_NO_MITSHM=1
+      - XDG_RUNTIME_DIR=/tmp/runtime-root
+
+      # OpenGL rendering (optimized for performance)
+      - LIBGL_ALWAYS_SOFTWARE=0
+      - LIBGL_ALWAYS_INDIRECT=0
+      - GALLIUM_DRIVER=llvmpipe
+      - MESA_GL_VERSION_OVERRIDE=4.5
+      - MESA_GLSL_VERSION_OVERRIDE=450
+      - __GLX_VENDOR_LIBRARY_NAME=mesa
+
+      # ROS2 configuration
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-42}
+      - RMW_IMPLEMENTATION=${RMW_IMPLEMENTATION:-rmw_fastrtps_cpp}
+      - ROS_LOCALHOST_ONLY=0
+
+      # Gazebo Garden configuration (Performance optimized)
+      - GZ_VERSION=garden
+      - GZ_SIM_SYSTEM_PLUGIN_PATH=/usr/lib/x86_64-linux-gnu/gz-sim-7/plugins
+      - GZ_GUI_PLUGIN_PATH=/usr/lib/x86_64-linux-gnu/gz-gui-7/plugins
+      - GZ_SIM_RESOURCE_PATH=/usr/share/gz/gz-sim7
+      - GZ_PARTITION=${ROS_DOMAIN_ID:-42}
+      - IGN_GAZEBO_HEADLESS_RENDERING=${IGN_GAZEBO_HEADLESS_RENDERING:-0}
+      - GZ_SIM_RENDER_ENGINE=ogre
+      - OGRE_RTShader_Write_Debug_Info=0
+      - GZ_SIM_PHYSICS_MAX_STEP_SIZE=0.005
+      - GZ_SIM_MAX_CONTACTS=20
+
+      # System
+      - NO_AT_BRIDGE=1
+      - USER=rosuser
+      - HOME=/home/rosuser
+
+    volumes:
+      # Display for GUI applications
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - ${HOST_HOME}/.Xauthority:/home/rosuser/.Xauthority:rw
+
+      # Project workspace (main volume mount)
+      - ${PROJECTS_PATH}:/home/rosuser/projects:rw
+
+      # Hardware access
+      - /dev/dri:/dev/dri:rw
+      - /dev/shm:/dev/shm:rw
+
+      # Gazebo cache for models
+      - gazebo_cache:/home/rosuser/.gz:rw
+
+    devices:
+      - /dev/dri:/dev/dri
+
+    cap_add:
+      - SYS_PTRACE
+
+    deploy:
+      resources:
+        limits:
+          memory: ${MEMORY_LIMIT:-4G}
+          cpus: ${CPU_LIMIT:-2.0}
+        reservations:
+          memory: ${MEMORY_RESERVATION:-1G}
+          cpus: ${CPU_RESERVATION:-0.5}
+
+    healthcheck:
+      test: ["CMD-SHELL", "source /opt/ros/humble/setup.bash && ros2 node list || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+    user: "${USER_UID:-1000}:${USER_GID:-1000}"
+    group_add:
+      - video
+      - render
+
+    command: >
+      bash -c "
+        echo '🚀 Starting tadeo_ecar optimized container...'
+        
+        # Check DRI access
+        if [ -d /dev/dri ]; then
+          echo '✅ DRI devices found:' && ls -la /dev/dri/
+        else
+          echo '⚠️ No DRI devices - using software rendering'
+        fi
+        
+        echo '🎯 Ready for tadeo_ecar development!'
+        echo 'Commands:'
+        echo '  colcon build                          # Build workspace'
+        echo '  ros2 launch tadeo_ecar_bringup gazebo.launch.py  # Launch simulation'
+        echo '  ros2 launch tadeo_ecar_web web_interface.launch.py  # Launch web interface'
+        echo '  rviz2                                 # Start RViz2'
+        
+        exec bash
+      "
+    stdin_open: true
+    tty: true
+
+volumes:
+  gazebo_cache:
+    driver: local
